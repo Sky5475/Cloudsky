@@ -20,7 +20,6 @@
 <p align="center">
   <a href="../../releases/latest/download/CloudSky-Installateur.exe"><b>⬇ Télécharger l'installateur</b></a> &nbsp;·&nbsp;
   <a href="../../releases/latest/download/CloudSky-Portable.exe"><b>⬇ Télécharger la version portable</b></a> &nbsp;·&nbsp;
-  <a href="https://www.youtube.com/@xerifetech">▶ Chaîne Xerife Tech</a>
 </p>
 
 > [!WARNING]
