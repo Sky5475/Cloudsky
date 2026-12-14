@@ -237,4 +237,4 @@ Gratuit pour un usage personnel et professionnel ; voir [LICENCA.txt](LICENCA.tx
 
 Utilise : [Electron](https://www.electronjs.org/), [GramJS](https://github.com/gram-js/gramjs) (MIT), [rclone](https://rclone.org/) (MIT) et [WinFsp](https://winfsp.dev/) (GPLv3 avec exception FLOSS ; licence dans `vendor/LICENSE-winfsp.txt`).
 
-Créé par **Xerife Tech** · [youtube.com/@xerifetech](https://www.youtube.com/@xerifetech)
+Créé par **Sky_fr**  
