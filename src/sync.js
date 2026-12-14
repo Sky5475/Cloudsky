@@ -10,32 +10,32 @@ const { keyOf } = require('./index-store');
 const PASTA_RAIZ = '/Telegram';
 
 const CATEGORIAS = [
-  ['Fotos', /^(jpe?g|png|gif|webp|bmp|heic|heif|tiff?|svg|ico|raw|cr2|nef|dng|psd)$/],
-  ['Vídeos', /^(mp4|mkv|avi|mov|wmv|flv|webm|m4v|3gp|ts|mts|m2ts|mpe?g|vob)$/],
-  ['Músicas', /^(mp3|wav|flac|aac|ogg|oga|opus|m4a|wma|aiff?|mid|midi)$/],
-  ['Documentos', /^(pdf|docx?|xlsx?|xlsm|pptx?|txt|rtf|odt|ods|odp|csv|epub|mobi|azw3?|md|json|xml|html?|srt|ass)$/],
-  ['Programas', /^(exe|msi|msix|appx|apk|apks|xapk|apkm|aab|dmg|pkg|deb|rpm|appimage|bat|cmd|ps1|jar|sh|reg)$/],
-  ['Compactados', /^(zip|rar|7z|tar|gz|tgz|bz2|xz|zst|iso|img|cab)$/],
+  ['Photos', /^(jpe?g|png|gif|webp|bmp|heic|heif|tiff?|svg|ico|raw|cr2|nef|dng|psd)$/],
+  ['Vidéos', /^(mp4|mkv|avi|mov|wmv|flv|webm|m4v|3gp|ts|mts|m2ts|mpe?g|vob)$/],
+  ['Musiques', /^(mp3|wav|flac|aac|ogg|oga|opus|m4a|wma|aiff?|mid|midi)$/],
+  ['Documents', /^(pdf|docx?|xlsx?|xlsm|pptx?|txt|rtf|odt|ods|odp|csv|epub|mobi|azw3?|md|json|xml|html?|srt|ass)$/],
+  ['Programmes', /^(exe|msi|msix|appx|apk|apks|xapk|apkm|aab|dmg|pkg|deb|rpm|appimage|bat|cmd|ps1|jar|sh|reg)$/],
+  ['Compressés', /^(zip|rar|7z|tar|gz|tgz|bz2|xz|zst|iso|img|cab)$/],
 ];
 
 function categoria(nome, mime) {
   const ext = path.extname(nome || '').slice(1).toLowerCase();
   for (const [cat, re] of CATEGORIAS) if (re.test(ext)) return cat;
   const m = String(mime || '');
-  if (m.startsWith('image/')) return 'Fotos';
-  if (m.startsWith('video/')) return 'Vídeos';
-  if (m.startsWith('audio/')) return 'Músicas';
-  if (/pdf|msword|officedocument|text\//.test(m)) return 'Documentos';
-  if (/android\.package|msdownload|x-msi/.test(m)) return 'Programas';
-  if (/zip|rar|7z|compressed|tar/.test(m)) return 'Compactados';
-  return 'Outros';
+  if (m.startsWith('image/')) return 'Photos';
+  if (m.startsWith('video/')) return 'Vidéos';
+  if (m.startsWith('audio/')) return 'Musiques';
+  if (/pdf|msword|officedocument|text\//.test(m)) return 'Documents';
+  if (/android\.package|msdownload|x-msi/.test(m)) return 'Programmes';
+  if (/zip|rar|7z|compressed|tar/.test(m)) return 'Compressés';
+  return 'Autres';
 }
 
 /** Nome válido no Windows. */
 function nomeSeguro(s, padrao) {
   let n = String(s || '').replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').replace(/\s+/g, ' ').trim().replace(/[. ]+$/, '');
   if (/^(con|prn|aux|nul|com\d|lpt\d)(\..*)?$/i.test(n)) n = '_' + n;
-  if (!n) n = padrao || 'sem nome';
+  if (!n) n = padrao || 'sans nom';
   if (n.length > 150) { const ext = path.extname(n).slice(0, 12); n = n.slice(0, 150 - ext.length) + ext; }
   return n;
 }
@@ -83,7 +83,7 @@ async function importarConversas(tg, index, conversas, { log, progresso, cancela
     c.lastId = maior;
     c.sinc = Date.now();
     index.changed();
-    if (log) log(`Sincronização: ${c.title} -> ${novos} arquivo(s) novo(s).`);
+    if (log) log(`Synchronisation : ${c.title} -> ${novos} nouveau(x) fichier(s).`);
   }
   return total;
 }

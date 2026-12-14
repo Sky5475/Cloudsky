@@ -1,229 +1,347 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Xerife TeleDisco</title>
+<title>CloudSky</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <aside class="lateral">
   <div class="marca">
     <img src="../assets/icon.png" alt="">
-    <div><b>TeleDisco</b><small>Telegram como HD</small></div>
+    <div><b>CloudSky</b><small>Votre Telegram en disque</small></div>
   </div>
   <nav>
-    <button class="nav ativo" data-tela="unidade">Unidade</button>
-    <button class="nav" data-tela="sync">Sincronizar</button>
-    <button class="nav" data-tela="opcoes">Opções</button>
-    <button class="nav" data-tela="registro">Registro</button>
+    <button class="nav ativo" data-tela="unidade">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18"/><circle cx="7.5" cy="14.5" r="1.2"/></svg>
+      Unité
+    </button>
+    <button class="nav" data-tela="sync">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7h-9a4 4 0 1 0 0 8h1"/><path d="M4 17h9a4 4 0 1 0 0-8h-1"/><path d="M17 4l3 3-3 3"/><path d="M7 14l-3 3 3 3"/></svg>
+      Synchroniser
+    </button>
+    <button class="nav" data-tela="backup">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h5l2 2h5a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M12 11v5"/><path d="M9.5 13.5 12 16l2.5-2.5"/></svg>
+      Sauvegarde
+    </button>
+    <button class="nav" data-tela="opcoes">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.2a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.2a1.7 1.7 0 0 0-1.4 1z"/></svg>
+      Options
+    </button>
+    <button class="nav" data-tela="cifra">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.2"/><path d="M12 16.7v1.8"/></svg>
+      Chiffrement
+    </button>
+    <button class="nav" data-tela="registro">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>
+      Journal
+    </button>
   </nav>
   <div class="usuario" id="usuario"></div>
   <footer>
-    Criado por <b>Xerife Tech</b><br>
-    <a href="#" id="lnkYt">YouTube @xerifetech</a> · <a href="#" id="lnkTg">Telegram</a>
+    Créé par <b>SKY DEV</b>
   </footer>
 </aside>
 
 <main>
-  <!-- Login: QR Code ou telefone -->
+  <!-- Connexion : QR Code ou téléphone -->
   <section id="telaLogin" class="tela oculto">
-    <h1>Entrar no <span class="neon">Telegram</span></h1>
-    <p class="sub">Depois do login é tudo automático: o canal privado <b>Xerife TeleDisco</b> é criado na sua conta e a unidade é montada.</p>
-    <div class="aviso beta">⚠️ <b>Versão de testes.</b> O TeleDisco ainda está sendo testado: use só com arquivos que você tem cópia em outro lugar. Nada de colocar aqui seus únicos arquivos pessoais ou importantes por enquanto.</div>
-    <p class="erro-inline oculto" id="semChave">Esta cópia do TeleDisco está incompleta (sem a chave do app). Baixe de novo pelo canal Xerife Tech.</p>
+    <div class="entete-login">
+      <img src="../assets/icon.png" alt="" class="logo-login">
+      <div>
+        <h1>Se connecter à <span class="neon">Telegram</span></h1>
+        <p class="sub">Une fois connecté, tout est automatique : le canal privé <b>CloudSky</b> est créé sur votre compte et l'unité est montée.</p>
+      </div>
+    </div>
+    <div class="aviso beta">⚠️ <b>Version de test.</b> CloudSky est encore en cours de test : n'utilisez que des fichiers dont vous avez une copie ailleurs. N'y placez pas vos seuls fichiers personnels ou importants pour le moment.</div>
+    <p class="erro-inline oculto" id="semChave">Cette copie de CloudSky est incomplète (clé de l'application absente). Téléchargez-la à nouveau depuis la chaîne Xerife Tech.</p>
     <div class="cartao oculto" id="passoReconectando">
-      <h2>Entrando na sua conta...</h2>
-      <p class="dica" id="dicaReconectando">Usando o login salvo. Não precisa escanear de novo.</p>
+      <h2>Connexion à votre compte…</h2>
+      <p class="dica" id="dicaReconectando">Utilisation de la connexion enregistrée. Pas besoin de rescanner.</p>
       <div class="barra"><i class="anda"></i></div>
-      <div class="acoes"><button class="sec" id="btOutraConta">Entrar com outra conta</button></div>
+      <div class="acoes"><button class="sec" id="btOutraConta">Se connecter avec un autre compte</button></div>
     </div>
     <div class="abas" id="abas">
       <button class="aba ativo" data-aba="qr">QR Code</button>
-      <button class="aba" data-aba="tel">Telefone</button>
+      <button class="aba" data-aba="tel">Téléphone</button>
     </div>
     <div class="cartao qrcartao" id="passoQr">
-      <div class="qrbox"><img id="qrImg" alt="QR Code de login"><div id="qrCarregando" class="qrcarr">Gerando QR Code…</div></div>
-      <ol class="passos">
-        <li>Abra o <b>Telegram</b> no celular.</li>
-        <li>Vá em <b>Configurações → Dispositivos → Conectar dispositivo</b>.</li>
-        <li>Aponte a câmera para este QR Code.</li>
-      </ol>
+      <div class="qrbox"><img id="qrImg" alt="QR Code de connexion"><div id="qrCarregando" class="qrcarr">Génération du QR Code…</div></div>
+      <div class="qrtexto">
+        <h2>Scannez avec votre téléphone</h2>
+        <ol class="passos">
+          <li>Ouvrez <b>Telegram</b> sur votre téléphone.</li>
+          <li>Allez dans <b>Paramètres → Appareils → Connecter un appareil</b>.</li>
+          <li>Pointez la caméra vers ce QR Code.</li>
+        </ol>
+        <p class="dica">La connexion reste enregistrée : vous ne rescannerez plus.</p>
+      </div>
     </div>
     <div class="cartao oculto" id="passoTel">
-      <h2>Seu número</h2>
-      <label>Seu número do Telegram (com DDD)<input id="tel" placeholder="+55 00 00000-0000" inputmode="tel" autocomplete="off"></label>
+      <h2>Votre numéro</h2>
+      <label>Votre numéro Telegram (avec indicatif)
+        <input id="tel" placeholder="+33 6 12 34 56 78" inputmode="tel" autocomplete="off">
+      </label>
       <p class="dica" id="telPrevia"></p>
-      <div class="acoes"><button class="prim" id="btCodigo">Enviar código</button></div>
+      <div class="acoes"><button class="prim" id="btCodigo">Envoyer le code</button></div>
     </div>
     <div class="cartao oculto" id="passoCod">
-      <h2>Código</h2>
-      <p class="dica" id="dicaCod">Digite o código que chegou no app do Telegram.</p>
-      <label>Código<input id="cod" inputmode="numeric" maxlength="8" placeholder="12345"></label>
-      <div class="acoes"><button class="prim" id="btEntrar">Entrar</button><button class="sec" id="btVoltarTel">Voltar</button></div>
+      <h2>Code de confirmation</h2>
+      <p class="dica" id="dicaCod">Saisissez le code reçu dans l'application Telegram.</p>
+      <label>Code<input id="cod" inputmode="numeric" maxlength="8" placeholder="12345"></label>
+      <div class="acoes"><button class="prim" id="btEntrar">Se connecter</button><button class="sec" id="btVoltarTel">Retour</button></div>
     </div>
     <div class="cartao oculto" id="passoSenha">
-      <h2>Verificação em duas etapas</h2>
-      <p class="dica">Sua conta tem senha de duas etapas. Digite-a para concluir.</p>
-      <label>Senha da nuvem do Telegram<input id="senha" type="password" autocomplete="off"></label>
-      <div class="acoes"><button class="prim" id="btSenha">Confirmar</button></div>
+      <h2>Vérification en deux étapes</h2>
+      <p class="dica">Votre compte est protégé par un mot de passe de vérification. Saisissez-le pour terminer.</p>
+      <label>Mot de passe du cloud Telegram<input id="senha" type="password" autocomplete="off"></label>
+      <div class="acoes"><button class="prim" id="btSenha">Confirmer</button></div>
     </div>
   </section>
 
-  <!-- Painel -->
+  <!-- Panneau -->
   <section id="telaUnidade" class="tela oculto">
-    <div class="aviso beta">⚠️ <b>Versão de testes.</b> O TeleDisco ainda está sendo testado: use só com arquivos que você tem cópia em outro lugar. Nada de colocar aqui seus únicos arquivos pessoais ou importantes por enquanto.</div>
+    <div class="aviso beta">⚠️ <b>Version de test.</b> CloudSky est encore en cours de test : n'utilisez que des fichiers dont vous avez une copie ailleurs. N'y placez pas vos seuls fichiers personnels ou importants pour le moment.</div>
     <div class="disco" id="disco">
       <div class="disco-icone"><img src="../assets/icon.png" alt=""></div>
       <div class="disco-info">
-        <h1 id="discoTitulo">TeleDisco</h1>
-        <p id="discoSub" class="sub">Desmontado</p>
-        <div class="barra"><i style="width:2%"></i></div>
-        <small id="discoUso">∞ livre</small>
+        <span class="chip" id="discoChip"><i class="ponto"></i> Déconnecté</span>
+        <h1 id="discoTitulo">CloudSky</h1>
+        <p id="discoSub" class="sub">Démonté</p>
+        <div class="barra"><i></i></div>
+        <small id="discoUso">∞ libre</small>
       </div>
       <div class="disco-acoes">
-        <label class="letra">Letra<select id="letra"></select></label>
-        <button class="prim" id="btMontar">Montar unidade</button>
-        <button class="sec oculto" id="btAbrir">Abrir no Explorador</button>
-        <button class="sec oculto" id="btDesmontar">Desmontar</button>
+        <label class="letra">Lettre<select id="letra"></select></label>
+        <button class="prim" id="btMontar">Monter l'unité</button>
+        <button class="sec oculto" id="btAbrir">Ouvrir dans l'Explorateur</button>
+        <button class="sec oculto" id="btDesmontar">Démonter</button>
       </div>
     </div>
 
     <div class="grade">
-      <div class="numero"><b id="nArq">0</b><span>arquivos</span></div>
-      <div class="numero"><b id="nPastas">0</b><span>pastas</span></div>
-      <div class="numero"><b id="nUso">0 B</b><span>no Telegram</span></div>
-      <div class="numero"><b id="nModo">—</b><span>modo</span></div>
+      <div class="numero"><span class="puce bleu"></span><div><b id="nArq">0</b><span>fichiers</span></div></div>
+      <div class="numero"><span class="puce indigo"></span><div><b id="nPastas">0</b><span>dossiers</span></div></div>
+      <div class="numero"><span class="puce menthe"></span><div><b id="nUso">0 B</b><span>sur Telegram</span></div></div>
+      <div class="numero"><span class="puce ambre"></span><div><b id="nModo">—</b><span>mode</span></div></div>
     </div>
 
     <div class="cartao">
-      <h2>Transferências</h2>
-      <div id="atividade" class="atividade"><p class="vazio">Nenhuma transferência agora.</p></div>
+      <div class="titulo-cartao">
+        <h2>Transferts</h2>
+        <span class="chip discret">Temps réel</span>
+      </div>
+      <div id="atividade" class="atividade"><p class="vazio">Aucun transfert en cours.</p></div>
     </div>
     <div class="aviso oculto" id="avisoWinfsp">
-      <span>Falta o componente <b>WinFsp</b>: sem ele a unidade só aceita arquivos de até 50 MB. Ele já vem junto com o TeleDisco, é só instalar (o Windows vai pedir permissão).</span>
-      <button class="prim" id="btWinfsp">Instalar WinFsp</button>
+      <span>Le composant <b>WinFsp</b> est manquant : sans lui, l'unité n'accepte que des fichiers jusqu'à 50 Mo. Il est fourni avec CloudSky, il suffit de l'installer (Windows demandera l'autorisation).</span>
+      <button class="prim" id="btWinfsp">Installer WinFsp</button>
     </div>
   </section>
 
   <section id="telaSync" class="tela oculto">
-    <h1>Sincronizar</h1>
-    <p class="sub">Traz para a unidade os arquivos que você já tem no Telegram, organizados em pastas. Nada é reenviado nem ocupa espaço extra.</p>
+    <h1>Synchroniser</h1>
+    <p class="sub">Importe dans l'unité les fichiers déjà présents sur Telegram, rangés en dossiers. Rien n'est renvoyé et rien n'occupe d'espace supplémentaire.</p>
     <div class="cartao">
-      <h2>Como fica na unidade</h2>
-      <p class="dica caminho">TeleDisco\Telegram\<b>Nome da conversa</b>\Fotos · Vídeos · Músicas · Documentos · Programas · Compactados · Outros</p>
-      <p class="dica">Apagar um arquivo dessa pasta tira ele só da unidade: a mensagem original continua no Telegram. Figurinhas, GIFs, áudios de voz e vídeos redondos ficam de fora.</p>
-      <div class="sync-status" id="syncStatus">Ainda não sincronizado.</div>
+      <h2>Structure dans l'unité</h2>
+      <p class="dica caminho">CloudSky\Telegram\<b>Nom de la conversation</b>\Photos · Vidéos · Musiques · Documents · Programmes · Archives · Autres</p>
+      <p class="dica">Supprimer un fichier de ce dossier le retire seulement de l'unité : le message d'origine reste sur Telegram. Les stickers, GIF, messages vocaux et vidéos rondes sont ignorés.</p>
+      <div class="sync-status" id="syncStatus">Pas encore synchronisé.</div>
       <div class="barra oculto" id="syncBarra"><i class="anda"></i></div>
       <div class="acoes">
-        <button class="prim" id="btSincronizar">Sincronizar agora</button>
+        <button class="prim" id="btSincronizar">Synchroniser maintenant</button>
       </div>
-      <h2>Agenda</h2>
-      <label class="chave"><input type="checkbox" id="optSyncAuto"> Sincronizar sozinho</label>
+      <h2>Planification</h2>
+      <label class="chave"><input type="checkbox" id="optSyncAuto"> Synchroniser automatiquement</label>
       <div class="linha" id="agenda">
-        <label>Quando<select id="syncModo"><option value="intervalo">A cada intervalo</option><option value="horario">Todo dia no horário</option></select></label>
-        <label id="lblIntervalo">Intervalo<select id="syncIntervalo">
-          <option value="5">5 minutos</option><option value="15">15 minutos</option><option value="30">30 minutos</option><option value="60">1 hora</option>
-          <option value="120">2 horas</option><option value="360">6 horas</option><option value="720">12 horas</option><option value="1440">1 vez por dia</option>
+        <label>Quand<select id="syncModo"><option value="intervalo">Toutes les X minutes</option><option value="horario">Chaque jour à une heure fixe</option></select></label>
+        <label id="lblIntervalo">Intervalle<select id="syncIntervalo">
+          <option value="5">5 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 heure</option>
+          <option value="120">2 heures</option><option value="360">6 heures</option><option value="720">12 heures</option><option value="1440">1 fois par jour</option>
         </select></label>
-        <label id="lblHorario" class="oculto">Horário<input type="time" id="syncHorario" value="03:00"></label>
+        <label id="lblHorario" class="oculto">Heure<input type="time" id="syncHorario" value="03:00"></label>
       </div>
-      <div class="acoes"><button class="sec" id="btSalvarAgenda">Salvar agenda</button></div>
+      <div class="acoes"><button class="sec" id="btSalvarAgenda">Enregistrer la planification</button></div>
       <p class="dica" id="syncProxima"></p>
     </div>
     <div class="cartao">
-      <h2>Pastas = canais privados</h2>
-      <p class="dica">Cada pasta que você cria na unidade (fora da pasta Telegram) vira um <b>canal privado</b> com o mesmo nome, e os arquivos dela ficam guardados lá. E cada canal privado que você criar no Telegram, até pelo celular, vira uma pasta aqui. O que você enviar no canal aparece na pasta, e o que apagar no canal some da pasta. Renomear a pasta renomeia o canal.</p>
-      <p class="dica">Apagar a pasta inteira só tira ela da unidade: o canal continua no Telegram, com tudo, e você traz de volta aqui.</p>
-      <div class="convs" id="listaPastas"><p class="vazio">Nenhuma pasta ainda. Crie uma pasta na unidade ou um canal privado no Telegram.</p></div>
+      <h2>Dossiers = canaux privés</h2>
+      <p class="dica">Chaque dossier que vous créez dans l'unité (en dehors du dossier Telegram) devient un <b>canal privé</b> portant le même nom, et ses fichiers y sont stockés. Et chaque canal privé créé sur Telegram, même depuis le téléphone, devient un dossier ici. Ce que vous envoyez dans le canal apparaît dans le dossier, et ce que vous supprimez du canal disparaît du dossier. Renommer le dossier renomme le canal.</p>
+      <p class="dica">Supprimer le dossier entier le retire seulement de l'unité : le canal reste sur Telegram, avec tout son contenu, et vous pouvez le faire revenir ici.</p>
+      <div class="convs" id="listaPastas"><p class="vazio">Aucun dossier pour l'instant. Créez un dossier dans l'unité ou un canal privé sur Telegram.</p></div>
     </div>
     <div class="cartao">
-      <h2>Conversas para sincronizar</h2>
-      <p class="dica">Marque de onde trazer os arquivos (vão para a pasta Telegram). Seus canais privados não aparecem aqui porque já viram pastas.</p>
+      <h2>Conversations à synchroniser</h2>
+      <p class="dica">Cochez celles dont vous voulez importer les fichiers (ils vont dans le dossier Telegram). Vos canaux privés n'apparaissent pas ici car ils sont déjà des dossiers.</p>
       <div class="linha">
-        <input id="filtroConv" placeholder="Procurar conversa..." spellcheck="false">
-        <button class="sec" id="btMarcarMeus">Só os meus</button>
-        <button class="sec" id="btDesmarcar">Desmarcar todos</button>
+        <input id="filtroConv" placeholder="Rechercher une conversation…" spellcheck="false">
+        <button class="sec" id="btMarcarMeus">Seulement les miens</button>
+        <button class="sec" id="btDesmarcar">Tout décocher</button>
       </div>
-      <div class="convs" id="listaConv"><p class="vazio">Abra esta aba conectado para carregar suas conversas.</p></div>
-      <div class="acoes"><button class="sec" id="btSalvarConv">Salvar escolha</button></div>
+      <div class="convs" id="listaConv"><p class="vazio">Ouvrez cet onglet connecté pour charger vos conversations.</p></div>
+      <div class="acoes"><button class="sec" id="btSalvarConv">Enregistrer le choix</button></div>
     </div>
     <div class="cartao">
-      <h2>Outros computadores</h2>
-      <p class="dica">Instale o TeleDisco no outro computador e entre com a <b>mesma conta</b>. A unidade aparece igual, com as mesmas pastas e arquivos. O que você muda em um computador aparece no outro em cerca de 1 minuto.</p>
-      <div class="acoes"><button class="sec" id="btBuscar">Buscar mudanças agora</button></div>
+      <h2>Autres ordinateurs</h2>
+      <p class="dica">Installez CloudSky sur l'autre ordinateur et connectez-vous avec le <b>même compte</b>. L'unité apparaît à l'identique, avec les mêmes dossiers et fichiers. Ce que vous modifiez sur un ordinateur apparaît sur l'autre en une minute environ.</p>
+      <div class="acoes"><button class="sec" id="btBuscar">Rechercher les changements maintenant</button></div>
+    </div>
+  </section>
+
+  <section id="telaBackup" class="tela oculto">
+    <div class="entete">
+      <h1>Sauvegarde automatique</h1>
+      <span class="chip" id="backupChip"><i class="ponto"></i> Désactivée</span>
+    </div>
+    <div class="cartao">
+      <p class="dica">Choisissez un dossier de votre PC (Documents, Photos, un disque entier…) : CloudSky le copie dans l'unité et le garde à jour tout seul. Les fichiers sont rangés dans <b id="backupDestinoAjuda">Sauvegardes\Nom-du-PC</b>, en gardant l'arborescence d'origine.</p>
+      <label class="chave"><input type="checkbox" id="optBackupLigado"> Activer la sauvegarde automatique</label>
+      <label>Dossier à sauvegarder
+        <div class="linha">
+          <input id="backupOrigem" readonly placeholder="Aucun dossier choisi">
+          <button class="sec" id="btBackupEscolher">Choisir…</button>
+        </div>
+      </label>
+      <div class="linha">
+        <label>Dossier de destination dans l'unité<input id="backupDestino" placeholder="/Sauvegardes" spellcheck="false"></label>
+        <label>Fréquence<select id="backupIntervalo">
+          <option value="15">Toutes les 15 minutes</option>
+          <option value="30">Toutes les 30 minutes</option>
+          <option value="60">Toutes les heures</option>
+          <option value="180">Toutes les 3 heures</option>
+          <option value="360">Toutes les 6 heures</option>
+          <option value="720">Toutes les 12 heures</option>
+          <option value="1440">Une fois par jour</option>
+        </select></label>
+      </div>
+      <label class="chave"><input type="checkbox" id="optBackupApagar"> Si un fichier est supprimé ici, le retirer aussi de l'unité</label>
+      <p class="dica" id="backupInfo"></p>
+      <div class="barra oculto" id="backupBarra"><i class="anda"></i></div>
+      <p class="dica" id="backupStatus"></p>
+      <div class="acoes">
+        <button class="prim" id="btBackupSalvar">Enregistrer</button>
+        <button class="sec" id="btBackupAgora">Sauvegarder maintenant</button>
+        <button class="sec oculto" id="btBackupParar">Arrêter</button>
+      </div>
+    </div>
+    <div class="cartao">
+      <h2>Comment ça marche</h2>
+      <ul class="passos">
+        <li>La première sauvegarde envoie tout le dossier ; les suivantes n'envoient que les fichiers <b>nouveaux ou modifiés</b>, ce qui va très vite.</li>
+        <li>Chaque ordinateur a son propre sous-dossier dans la destination : deux PC ne mélangent pas leurs fichiers.</li>
+        <li>La sauvegarde fonctionne même sans WinFsp : elle passe directement par l'unité CloudSky, sans monter de lecteur.</li>
+        <li>Si le chiffrement est activé, les fichiers sauvegardés sont chiffrés comme les autres.</li>
+      </ul>
     </div>
   </section>
 
   <section id="telaOpcoes" class="tela oculto">
-    <h1>Opções</h1>
+    <h1>Options</h1>
     <div class="cartao">
-      <label class="chave"><input type="checkbox" id="optAutoMount"> Montar a unidade automaticamente ao abrir</label>
-      <label class="chave"><input type="checkbox" id="optAutoStart"> Iniciar com o Windows (minimizado na bandeja)</label>
-      <h2>Como a cópia vai para o Telegram</h2>
-      <label class="chave opcao"><input type="radio" name="modoEnvio" value="direto"><span><b>Envio direto (recomendado)</b><br><small>O arquivo vai direto para o Telegram enquanto você copia. Nada é guardado no disco C:. A janela de cópia do Windows anda no ritmo real do envio, então pode demorar mais.</small></span></label>
-      <label class="chave opcao"><input type="radio" name="modoEnvio" value="cache"><span><b>Com cache no disco</b><br><small>A cópia termina rápido e o envio continua em segundo plano. Também deixa editar arquivos direto na unidade (Word, Excel). Ocupa espaço na pasta do cache.</small></span></label>
-      <label id="lblCache" class="oculto">Tamanho máximo do cache de envio (GB)<input id="optCache" type="number" min="1" max="500"></label>
-      <h2>Cache de carregamento (ícones e miniaturas)</h2>
-      <p class="dica">Guarda só o começo de cada arquivo (o que o Windows usa para miniaturas e informações), para as pastas abrirem rápido. Escolha quanto espaço ele pode usar.</p>
-      <label>Tamanho máximo<select id="optPrevias">
-        <option value="0">Desligado (não guarda nada)</option><option value="256">256 MB</option><option value="512">512 MB</option><option value="1024">1 GB</option>
-        <option value="2048">2 GB</option><option value="5120">5 GB</option><option value="10240">10 GB</option>
+      <label class="chave"><input type="checkbox" id="optAutoMount"> Monter l'unité automatiquement à l'ouverture</label>
+      <label class="chave"><input type="checkbox" id="optAutoStart"> Démarrer avec Windows (réduit dans la zone de notification)</label>
+      <p class="dica" id="dicaAutoStart">À activer à la demande : CloudSky se lance alors tout seul à l'ouverture de session et se connecte en arrière-plan.</p>
+      <h2>Comment la copie part vers Telegram</h2>
+      <label class="chave opcao"><input type="radio" name="modoEnvio" value="direto"><span><b>Envoi direct (recommandé)</b><br><small>Le fichier part vers Telegram pendant que vous copiez. Rien n'est stocké sur le disque C:. La fenêtre de copie de Windows avance au rythme réel de l'envoi, cela peut donc prendre plus de temps.</small></span></label>
+      <label class="chave opcao"><input type="radio" name="modoEnvio" value="cache"><span><b>Avec cache sur le disque</b><br><small>La copie se termine vite et l'envoi continue en arrière-plan. Permet aussi de modifier les fichiers directement dans l'unité (Word, Excel). Occupe de l'espace dans le dossier de cache.</small></span></label>
+      <label id="lblCache" class="oculto">Taille maximale du cache d'envoi (Go)<input id="optCache" type="number" min="1" max="500"></label>
+      <h2>Cache de chargement (icônes et miniatures)</h2>
+      <p class="dica">Ne conserve que le début de chaque fichier (ce que Windows utilise pour les miniatures et les informations), pour que les dossiers s'ouvrent vite. Choisissez l'espace qu'il peut utiliser.</p>
+      <label>Taille maximale<select id="optPrevias">
+        <option value="0">Désactivé (ne conserve rien)</option><option value="256">256 Mo (~250 fichiers)</option><option value="512">512 Mo (~500 fichiers)</option><option value="1024">1 Go (~1 000 fichiers) — recommandé</option>
+        <option value="2048">2 Go (~2 000 fichiers)</option><option value="5120">5 Go (~5 000 fichiers)</option><option value="10240">10 Go (~10 000 fichiers)</option>
       </select></label>
+      <p class="dica">C'est un plafond, pas une réservation : le cache ne grossit qu'au fil des fichiers ouverts, et s'élague tout seul. Il se trouve dans le dossier du cache ci-dessous.</p>
       <p class="dica" id="infoPrevias"></p>
-      <h2>Pasta do cache</h2>
-      <p class="dica">Para não ocupar o disco C:, coloque o cache em outro disco (ex.: D:).</p>
+      <h2>Dossier du cache</h2>
+      <p class="dica">Pour ne pas occuper le disque C:, placez le cache sur un autre disque (par ex. D:).</p>
       <p class="dica caminho" id="infoPastaCache"></p>
-      <div class="acoes"><button class="sec" id="btPastaCache">Escolher outra pasta...</button><button class="sec" id="btPastaPadrao">Usar a pasta padrão</button></div>
-      <h2>Ícones e miniaturas</h2>
-      <label class="chave"><input type="checkbox" id="optMiniaturas"> Pré-carregar ícones e miniaturas de toda a unidade em segundo plano</label>
-      <p class="dica">Prepara aos poucos, sem atrapalhar, os ícones de programas e as miniaturas de fotos, vídeos, PDF, livros e documentos. O Windows guarda tudo, então as pastas já abrem com os ícones prontos — até depois de reiniciar. A pasta que você abre passa na frente.</p>
+      <div class="acoes"><button class="sec" id="btPastaCache">Choisir un autre dossier…</button><button class="sec" id="btPastaPadrao">Utiliser le dossier par défaut</button></div>
+      <h2>Icônes et miniatures</h2>
+      <label class="chave"><input type="checkbox" id="optMiniaturas"> Précharger en arrière-plan les icônes et miniatures de toute l'unité</label>
+      <p class="dica">Prépare peu à peu, sans gêner, les icônes des programmes et les miniatures des photos, vidéos, PDF, livres et documents. Windows garde tout, les dossiers s'ouvrent donc avec les icônes prêtes — même après un redémarrage. Le dossier que vous ouvrez passe en premier.</p>
       <p class="dica" id="infoMiniaturas"></p>
-      <div class="acoes"><button class="prim" id="btSalvarOpc">Salvar</button><button class="sec" id="btLimparPrevias">Limpar cache de carregamento</button></div>
+      <div class="acoes"><button class="prim" id="btSalvarOpc">Enregistrer</button><button class="sec" id="btLimparPrevias">Vider le cache de chargement</button></div>
     </div>
     <div class="cartao">
-      <h2>Criptografia dos arquivos (opcional)</h2>
-      <p class="dica">Vem desligada. Ligando, cada arquivo que você enviar é <b>cifrado aqui no seu computador</b> (AES-256) antes de ir para o Telegram. Lá fica só um arquivo embaralhado com nome aleatório: <b>ninguém consegue abrir</b>, nem o próprio Telegram, nem quem entrar na sua conta. Só abre pelo TeleDisco, com a sua conta e a sua senha de criptografia.</p>
-      <div class="aviso">Se você esquecer essa senha, os arquivos cifrados não podem ser recuperados por ninguém. E eles não abrem pelo app do Telegram no celular, só pelo TeleDisco. Os arquivos que já estão na unidade não mudam: vale para os próximos envios.</div>
-      <p class="dica" id="cifraStatus"></p>
-      <div id="cifraNova" class="oculto">
-        <div class="linha">
-          <label>Crie uma senha (mínimo 6 caracteres)<input type="password" id="cifraSenha1" autocomplete="new-password"></label>
-          <label>Repita a senha<input type="password" id="cifraSenha2" autocomplete="new-password"></label>
-        </div>
-        <div class="acoes"><button class="prim" id="btCifraLigar">Ligar criptografia</button></div>
-      </div>
-      <div id="cifraDesbloq" class="oculto">
-        <div class="linha"><label>Senha de criptografia<input type="password" id="cifraSenhaDesbloq" autocomplete="off"></label></div>
-        <div class="acoes"><button class="prim" id="btCifraDesbloq">Desbloquear neste computador</button></div>
-      </div>
-      <div id="cifraAtiva" class="oculto">
-        <label class="chave"><input type="checkbox" id="optCifrar"> Cifrar os próximos arquivos enviados</label>
-        <details>
-          <summary>Trocar a senha</summary>
-          <div class="linha">
-            <label>Senha atual<input type="password" id="cifraAtual" autocomplete="off"></label>
-            <label>Nova senha<input type="password" id="cifraNova1" autocomplete="new-password"></label>
-            <label>Repita a nova<input type="password" id="cifraNova2" autocomplete="new-password"></label>
-          </div>
-          <div class="acoes"><button class="sec" id="btCifraTrocar">Trocar senha</button></div>
-        </details>
-      </div>
-    </div>
-    <div class="cartao">
-      <h2>Conta e dados</h2>
-      <p class="dica">Os arquivos ficam no canal privado <b id="nomeCanal">Xerife TeleDisco</b>. O índice (nomes e pastas) é salvo também no canal, fixado.</p>
+      <h2>Compte et données</h2>
+      <p class="dica">Les fichiers restent dans le canal privé <b id="nomeCanal">CloudSky</b>. L'index (noms et dossiers) est aussi enregistré dans le canal, épinglé.</p>
       <div class="acoes">
-        <button class="sec" id="btBackup">Salvar índice no Telegram agora</button>
-        <button class="sec" id="btDados">Abrir pasta de dados</button>
-        <button class="perigo" id="btSair">Sair da conta</button>
+        <button class="sec" id="btBackup">Enregistrer l'index sur Telegram maintenant</button>
+        <button class="sec" id="btDados">Ouvrir le dossier de données</button>
+        <button class="perigo" id="btSair">Se déconnecter</button>
       </div>
     </div>
   </section>
 
+  <section id="telaCifra" class="tela oculto">
+    <div class="entete">
+      <h1>Chiffrement</h1>
+      <span class="chip" id="cifraChip"><i class="ponto"></i> Désactivé</span>
+    </div>
+    <div class="cartao">
+      <p class="dica">Désactivé par défaut. En l'activant, chaque fichier envoyé est <b>chiffré ici, sur votre ordinateur</b> avant de partir vers Telegram. Là-bas il ne reste qu'un fichier brouillé au nom aléatoire : <b>personne ne peut l'ouvrir</b>, ni Telegram, ni quiconque accède à votre compte. Il ne s'ouvre que via CloudSky, avec votre compte et votre mot de passe de chiffrement.</p>
+      <p class="dica">Le contenu des fichiers est chiffré en <b>AES-256-CTR</b>. C'est le mode qui permet de lire une vidéo ou une miniature sans télécharger tout le fichier — et AES-256 reste sûr face aux ordinateurs quantiques. Le choix ci-dessous porte sur la <b>protection de la clé</b> (le cadenas qui entoure la clé maîtresse).</p>
+      <label>Profil de protection de la clé
+        <select id="cifraPerfil">
+          <option value="renforce" selected>Renforcé — Argon2id + AES-256-GCM (recommandé)</option>
+          <option value="compat">Compatible — scrypt + AES-256-GCM (vieil ordinateur)</option>
+          <option value="pq">Post-quantique hybride — Argon2id + AES-256-GCM + ML-KEM-768 (expérimental)</option>
+        </select>
+      </label>
+      <p class="dica" id="cifraPerfilDica"></p>
+      <div class="aviso">Si vous oubliez ce mot de passe, les fichiers chiffrés ne pourront être récupérés par personne. Ils ne s'ouvrent pas non plus dans l'application Telegram mobile, seulement dans CloudSky. Les fichiers déjà présents dans l'unité ne changent pas : cela vaut pour les prochains envois.</div>
+      <p class="dica" id="cifraStatus"></p>
+      <div id="cifraNova" class="oculto">
+        <div class="linha">
+          <label>Créez un mot de passe (6 caractères minimum)<input type="password" id="cifraSenha1" autocomplete="new-password"></label>
+          <label>Répétez le mot de passe<input type="password" id="cifraSenha2" autocomplete="new-password"></label>
+        </div>
+        <div class="acoes"><button class="prim" id="btCifraLigar">Activer le chiffrement</button></div>
+      </div>
+      <div id="cifraDesbloq" class="oculto">
+        <div class="linha"><label>Mot de passe de chiffrement<input type="password" id="cifraSenhaDesbloq" autocomplete="off"></label></div>
+        <div class="acoes"><button class="prim" id="btCifraDesbloq">Déverrouiller sur cet ordinateur</button></div>
+      </div>
+      <div id="cifraAtiva" class="oculto">
+        <label class="chave"><input type="checkbox" id="optCifrar"> Chiffrer les prochains fichiers envoyés</label>
+        <p class="dica" id="cifraAtualInfo"></p>
+        <details>
+          <summary>Changer le mot de passe ou le profil</summary>
+          <div class="linha">
+            <label>Mot de passe actuel<input type="password" id="cifraAtual" autocomplete="off"></label>
+            <label>Nouveau mot de passe<input type="password" id="cifraNova1" autocomplete="new-password"></label>
+            <label>Répétez le nouveau<input type="password" id="cifraNova2" autocomplete="new-password"></label>
+          </div>
+          <label>Nouveau profil
+            <select id="cifraNovoPerfil">
+              <option value="renforce">Renforcé — Argon2id + AES-256-GCM</option>
+              <option value="compat">Compatible — scrypt + AES-256-GCM</option>
+              <option value="pq">Post-quantique hybride — Argon2id + AES-256-GCM + ML-KEM-768</option>
+            </select>
+          </label>
+          <div class="acoes"><button class="sec" id="btCifraTrocar">Appliquer</button></div>
+        </details>
+      </div>
+    </div>
+    <div class="cartao">
+      <h2>Ce qui est protégé</h2>
+      <ul class="passos">
+        <li><b>Contenu des fichiers :</b> AES-256-CTR, chiffré avant l'envoi. Les fichiers déjà envoyés avant l'activation restent en clair.</li>
+        <li><b>Clé maîtresse :</b> aléatoire, elle ne quitte jamais votre PC en clair. Elle est emballée avec votre mot de passe, puis sauvegardée dans l'index du canal.</li>
+        <li><b>Profil post-quantique :</b> l'enveloppe est hybride (mot de passe + ML-KEM-768, norme NIST FIPS 203). Même si un algorithme classique tombait, la clé resterait protégée par l'autre.</li>
+        <li><b>Ce qui n'est pas chiffré :</b> les noms de fichiers et l'arborescence (ils sont dans l'index, lisible par Telegram). Le contenu, lui, est illisible.</li>
+      </ul>
+    </div>
+  </section>
+
   <section id="telaRegistro" class="tela oculto">
-    <h1>Registro</h1>
+    <div class="entete">
+      <h1>Journal</h1>
+      <span class="chip discret">Dernières activités</span>
+    </div>
     <pre id="log" class="log"></pre>
   </section>
 

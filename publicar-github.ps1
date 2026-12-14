@@ -1,36 +1,37 @@
-﻿# Publica o Xerife TeleDisco no GitHub: código + README e, na página de Releases, o instalador e a versão
-# portátil com NOMES FIXOS (Xerife-TeleDisco-Instalador.exe / Xerife-TeleDisco-Portatil.exe). Assim o link
-#   https://github.com/<conta>/xerife-teledisco/releases/latest/download/Xerife-TeleDisco-Instalador.exe
-# sempre aponta para a versão mais nova.
-# Uso: rode build.bat antes e depois:  .\publicar-github.ps1
-param([string]$Repo = "xerife-teledisco")
-$ErrorActionPreference = "Continue"   # o gh escreve avisos no stderr; o PowerShell 5.1 trataria como erro
+# Publie CloudSky sur GitHub : le code, le README et, sur la page Releases, l'installateur et la
+# version portable avec des NOMS FIXES (CloudSky-Installateur.exe / CloudSky-Portable.exe). Ainsi le lien
+#   https://github.com/<compte>/CloudSky/releases/latest/download/CloudSky-Installateur.exe
+# pointe toujours vers la version la plus récente.
+# Utilisation : lancez build.bat, puis :  .\publicar-github.ps1
+param([string]$Repo = "cloudsky")
+$ErrorActionPreference = "Continue"   # gh écrit des avertissements sur stderr ; PowerShell 5.1 le traiterait comme une erreur
 Set-Location $PSScriptRoot
 
 $Versao = (Get-Content package.json -Raw -Encoding UTF8 | ConvertFrom-Json).version
-$inst = "dist\Xerife-TeleDisco-$Versao-instalador.exe"
-$port = "dist\Xerife-TeleDisco-$Versao-portatil.exe"
-if (-not (Test-Path $inst) -or -not (Test-Path $port)) { "Faltam os .exe da versão $Versao em dist\ (rode build.bat)"; exit 1 }
+$inst = "dist\CloudSky-$Versao-installateur.exe"
+$port = "dist\CloudSky-$Versao-portable.exe"
+if (-not (Test-Path $inst) -or -not (Test-Path $port)) { "Les .exe de la version $Versao sont absents de dist\ (lancez build.bat)"; exit 1 }
 
-# segurança: a chave do app e os dados de login nunca vão para o repositório
-$proibidos = git ls-files 2>$null | Select-String -Pattern 'chave-api\.dat$|TeleDisco-dados|config\.json$|registro\.log$'
-if ($proibidos) { "PARADO: arquivo sensível no git: $proibidos"; exit 1 }
+# sécurité : la clé de l'application et les données de connexion ne vont jamais dans le dépôt
+$padraoProibido = 'chave-api\.dat$|chave-local\.bin$|(^|/)config\.json(\.bak|\.tmp)?$|indice.*\.json$|miniaturas.*\.json$|\.session$|dados/|TeleDisco-dados/|CloudSky-dados/|registro\.log$'
+$proibidos = git ls-files 2>$null | Select-String -Pattern $padraoProibido
+if ($proibidos) { "ARRÊT : fichier sensible suivi par git : $proibidos"; exit 1 }
 
 gh auth status | Out-Null
 $login = gh api user --jq .login
 $id = gh api user --jq .id
-"Conta: $login  |  versão $Versao"
+"Compte : $login  |  version $Versao"
 
 if (-not (Test-Path ".git")) { git init -b main | Out-Null }
 git config user.name "Xerife Tech"
-git config user.email "$id+$login@users.noreply.github.com"   # e-mail privado do GitHub
+git config user.email "$id+$login@users.noreply.github.com"   # e-mail privé GitHub
 git add -A
-$proibidos = git diff --cached --name-only | Select-String -Pattern 'chave-api\.dat$|TeleDisco-dados|config\.json$|registro\.log$'
-if ($proibidos) { "PARADO: arquivo sensível no commit: $proibidos"; exit 1 }
+$proibidos = git diff --cached --name-only | Select-String -Pattern $padraoProibido
+if ($proibidos) { "ARRÊT : fichier sensible dans le commit : $proibidos"; exit 1 }
 git diff --cached --quiet
-if ($LASTEXITCODE -ne 0) { git commit -q -m "Xerife TeleDisco $Versao" -m "Envio direto sem cache no disco C:, limpeza do cache antigo, criptografia opcional dos arquivos, agenda de sincronização, tamanho e pasta do cache escolhíveis, login salvo mais robusto e aviso de versão beta." }
+if ($LASTEXITCODE -ne 0) { git commit -q -m "CloudSky $Versao" -m "Envoi direct sans cache sur le disque C:, nettoyage de l'ancien cache, chiffrement facultatif avec profils (Argon2id, post-quantique ML-KEM-768), planification de la synchronisation, taille et dossier du cache au choix, connexion enregistrée plus robuste et avertissement de version bêta." }
 
-$desc = "Transforme o Telegram em um HD ilimitado no Windows: unidade no Explorador, login por QR Code, pastas que viram canais privados, sincronização e vários PCs. Grátis e em português. Criado por Xerife Tech."
+$desc = "Transformez Telegram en disque illimité sous Windows : une unité dans l'Explorateur, connexion par QR code, dossiers transformés en canaux privés, synchronisation et plusieurs PC. Gratuit et en français. Créé par Xerife Tech."
 $existe = gh repo view "$login/$Repo" --json name 2>$null
 if (-not $existe) {
     gh repo create "$login/$Repo" --public --source . --remote origin --description $desc --homepage "https://www.youtube.com/@xerifetech"
@@ -39,51 +40,53 @@ if (-not $existe) {
 }
 git push -u origin main
 
-gh repo edit "$login/$Repo" --add-topic telegram --add-topic windows --add-topic cloud-storage --add-topic virtual-drive --add-topic electron --add-topic rclone --add-topic winfsp --add-topic backup --add-topic pt-br
+gh repo edit "$login/$Repo" --add-topic telegram --add-topic windows --add-topic cloud-storage --add-topic virtual-drive --add-topic electron --add-topic rclone --add-topic winfsp --add-topic backup --add-topic french --add-topic pqc
 
-# cópias com nome fixo para a Release
-$tmp = Join-Path $env:TEMP "teledisco-release"
+# copies aux noms fixes pour la Release
+$tmp = Join-Path $env:TEMP "CloudSky-release"
 New-Item -ItemType Directory -Force $tmp | Out-Null
-$a1 = Join-Path $tmp "Xerife-TeleDisco-Instalador.exe"; $a2 = Join-Path $tmp "Xerife-TeleDisco-Portatil.exe"
+$a1 = Join-Path $tmp "CloudSky-Installateur.exe"; $a2 = Join-Path $tmp "CloudSky-Portable.exe"
 Copy-Item $inst $a1 -Force
 Copy-Item $port $a2 -Force
 
 $notas = @"
-## Xerife TeleDisco $Versao (beta)
+## CloudSky $Versao (bêta)
 
 > [!WARNING]
-> **Versão beta: teste com arquivos que você pode perder.** O TeleDisco ainda está em fase de testes e pode ter erros que ninguém encontrou ainda. **Só coloque nele o que você teria coragem de perder:** nada de fotos de família, documentos pessoais ou o único backup de alguma coisa. Guarde o que é importante em outro lugar também.
+> **Version bêta : testez avec des fichiers que vous pouvez perdre.** CloudSky est encore en phase de test et peut contenir des erreurs que personne n'a encore trouvées. **Ne mettez que ce que vous accepteriez de perdre :** pas de photos de famille, de documents personnels ni l'unique copie de quoi que ce soit. Gardez aussi ailleurs ce qui est important.
 
-Transforme o Telegram em um **HD ilimitado** no Windows: uma letra de unidade no Explorador de Arquivos, com tudo guardado em um canal privado da sua própria conta.
+Transformez Telegram en **disque illimité** sous Windows : une lettre de lecteur dans l'Explorateur de fichiers, avec tout stocké dans un canal privé de votre propre compte.
 
-**Downloads:**
-- **Xerife-TeleDisco-Instalador.exe:** instala com atalho, inicia com o Windows e já instala o WinFsp.
-- **Xerife-TeleDisco-Portatil.exe:** roda sem instalar; guarda os dados na pasta TeleDisco-dados ao lado do .exe.
+**Téléchargements :**
+- **CloudSky-Installateur.exe :** s'installe avec un raccourci, démarre avec Windows et installe WinFsp.
+- **CloudSky-Portable.exe :** fonctionne sans installation ; conserve les données dans le dossier CloudSky-dados à côté du .exe.
 
-Windows 10 e 11 (64 bits). Login por **QR Code** ou telefone, e o login fica salvo.
+Windows 10 et 11 (64 bits). Connexion par **QR code** ou par téléphone, et la connexion reste enregistrée.
 
-**Destaques:** unidade no Explorador sem limite de tamanho (arquivos grandes divididos em partes), sincronização de Mensagens Salvas, grupos e canais organizada por tipo, pastas que viram canais privados (e canais criados no celular viram pastas), vários computadores com a mesma unidade, ícones e miniaturas pré-carregados em segundo plano.
+**Points forts :** unité dans l'Explorateur sans limite de taille (les gros fichiers sont découpés en parties), synchronisation des Messages enregistrés, groupes et canaux classés par type, dossiers transformés en canaux privés (et canaux créés sur le téléphone transformés en dossiers), plusieurs ordinateurs avec la même unité, icônes et miniatures préchargées en arrière-plan.
 
-**Novidades da ${Versao}:**
-- **Envio direto (sem encher o disco C:):** ao copiar para a unidade, o arquivo vai direto para o Telegram, sem cópia temporária nem cache no disco. A cópia anda no ritmo real do envio (pode demorar mais). Quem preferir a cópia rápida pode escolher **Opções › Com cache no disco**, com tamanho e pasta do cache (até em outro disco).
-- **Limpeza automática:** as versões anteriores deixavam pastas de cache antigas esquecidas no disco (em um dos testes, mais de 40 GB). Agora elas são apagadas sozinhas ao montar a unidade (menos as que têm envio pendente).
-- **Criptografia opcional:** em Opções, cada arquivo é cifrado no seu PC (AES-256) antes de ir para o Telegram. Lá fica só um arquivo embaralhado com nome aleatório: ninguém abre, nem o próprio Telegram. Só abre pelo TeleDisco, com a sua conta e a sua senha. Vem desligada.
-- **Agenda de sincronização:** a cada 5 minutos até 1 vez por dia, ou todo dia no horário que você escolher.
-- **Cache de carregamento com tamanho escolhível** (de desligado a 10 GB).
-- **Login salvo ainda mais resistente:** cópia de segurança da configuração e o login não se perde se o Windows falhar ao abri-lo uma vez.
-- Correções: o pré-carregador de miniaturas não repete mais um arquivo travado; substituir um arquivo enquanto ele é lido não quebra a leitura; registro de cada envio com tamanho e tempo.
+**Nouveautés de la ${Versao} :**
+- **Envoi direct (sans remplir le disque C:) :** lors d'une copie vers l'unité, le fichier part directement vers Telegram, sans copie temporaire ni cache sur le disque. La copie avance au rythme réel de l'envoi (cela peut prendre plus de temps). Si vous préférez la copie rapide, choisissez **Options › Avec cache sur le disque**, avec la taille et le dossier du cache (éventuellement sur un autre disque).
+- **Nettoyage automatique :** les versions précédentes laissaient d'anciens dossiers de cache oubliés sur le disque (dans un test, plus de 40 Go). Ils sont maintenant supprimés automatiquement au montage de l'unité (sauf ceux qui ont un envoi en cours).
+- **Chiffrement facultatif, dans un onglet dédié :** chaque fichier est chiffré sur votre PC (AES-256-CTR) avant de partir vers Telegram. Là-bas il ne reste qu'un fichier brouillé au nom aléatoire : personne ne l'ouvre, pas même Telegram. Seul CloudSky l'ouvre, avec votre compte et votre mot de passe. Le choix du profil protège la clé : **Renforcé** (Argon2id + AES-256-GCM, recommandé), **Compatible** (scrypt, vieil ordinateur) ou **Post-quantique hybride** (Argon2id + AES-256-GCM + ML-KEM-768, norme NIST FIPS 203). Désactivé par défaut.
+- **Planification de la synchronisation :** toutes les 5 minutes jusqu'à une fois par jour, ou chaque jour à l'heure de votre choix.
+- **Cache de prévisualisation de taille réglable** (désactivé jusqu'à 10 Go ; 1 Go par défaut).
+- **Connexion enregistrée encore plus robuste :** copie de sécurité de la configuration et la connexion n'est pas perdue si Windows échoue une fois à l'ouvrir.
+- **Gros fichiers :** un fichier de 100 Go est découpé en parties d'environ 1,5 Go et envoyé sans saturer la mémoire.
+- Corrections : le préchargeur de miniatures ne répète plus un fichier bloqué ; remplacer un fichier pendant sa lecture ne casse plus la lecture ; journal de chaque envoi avec taille et durée.
 
-Se o Windows mostrar "O Windows protegeu o computador", clique em **Mais informações › Executar assim mesmo** (o programa não tem assinatura digital paga).
+Si Windows affiche « Windows a protégé votre ordinateur », cliquez sur **Informations complémentaires › Exécuter quand même** (le programme n'a pas de signature numérique payante).
 
-Criado por **Xerife Tech** · https://www.youtube.com/@xerifetech
+Créé par **Xerife Tech** · https://www.youtube.com/@xerifetech
 "@
 $tag = "v$Versao"
+
 gh release view $tag --repo "$login/$Repo" 2>$null | Out-Null
 if ($LASTEXITCODE -eq 0) { gh release upload $tag $a1 $a2 --repo "$login/$Repo" --clobber; $nf = Join-Path $tmp "notas.md"; [IO.File]::WriteAllText($nf, $notas, (New-Object Text.UTF8Encoding $false)); gh release edit $tag --repo "$login/$Repo" --notes-file $nf }
-else { $nf = Join-Path $tmp "notas.md"; [IO.File]::WriteAllText($nf, $notas, (New-Object Text.UTF8Encoding $false)); gh release create $tag $a1 $a2 --repo "$login/$Repo" --title "Xerife TeleDisco $Versao (beta)" --notes-file $nf --latest }
+else { $nf = Join-Path $tmp "notas.md"; [IO.File]::WriteAllText($nf, $notas, (New-Object Text.UTF8Encoding $false)); gh release create $tag $a1 $a2 --repo "$login/$Repo" --title "CloudSky $Versao (bêta)" --notes-file $nf --latest }
 Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
 
-"PRONTO: https://github.com/$login/$Repo"
-"RELEASE: https://github.com/$login/$Repo/releases/tag/$tag"
-"LINK1: https://github.com/$login/$Repo/releases/latest/download/Xerife-TeleDisco-Instalador.exe"
-"LINK2: https://github.com/$login/$Repo/releases/latest/download/Xerife-TeleDisco-Portatil.exe"
+"PRÊT : https://github.com/$login/$Repo"
+"RELEASE : https://github.com/$login/$Repo/releases/tag/$tag"
+"LIEN1 : https://github.com/$login/$Repo/releases/latest/download/CloudSky-Installateur.exe"
+"LIEN2 : https://github.com/$login/$Repo/releases/latest/download/CloudSky-Portable.exe"

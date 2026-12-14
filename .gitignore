@@ -3,10 +3,20 @@ node_modules/
 dist/
 *.log
 
-# chave do app no Telegram (cada um grava a sua: node build/definir-chave.js)
+# SENSÍVEL: chave do app no Telegram (cada um grava a sua: node build/definir-chave.js)
 src/chave-api.dat
+
+# SENSÍVEL: dados de login, sessão, índice e cache local — nunca publicar
 dados/
 TeleDisco-dados/
+CloudSky-dados/
+chave-local.bin
+config.json
+config.json.bak
+config.json.tmp
+indice*.json
+miniaturas*.json
+*.session
 
 # binários de apoio (baixar: veja "Compilar a partir do código" no README)
 vendor/rclone.exe

@@ -28,16 +28,21 @@ class IndexStore {
     this.rev = 0;
     this.onChange = null;
     this._saveTimer = null;
+    this._statsCache = null;   // évite de reparcourir tout l'index à chaque état envoyé à l'interface
+    this._usedCache = null;
     this._reset();
   }
 
   _reset() {
     this.nodes.clear(); this.children.clear();
     this.meta = {};
+    this._statsCache = null; this._usedCache = null;
     const now = Date.now();
     this.nodes.set('/', { path: '/', type: 'dir', mtime: now, ctime: now });
     this.children.set('/', new Set());
   }
+
+  _invalidar() { this._statsCache = null; this._usedCache = null; }
 
   load() {
     try {
@@ -73,6 +78,7 @@ class IndexStore {
 
   changed() {
     this.rev++;
+    this._invalidar();
     clearTimeout(this._saveTimer);
     this._saveTimer = setTimeout(() => this.saveNow(), 500);
     if (this.onChange) this.onChange();
@@ -99,7 +105,7 @@ class IndexStore {
     if (n === '/') return this.nodes.get('/');
     const existing = this.get(n);
     if (existing) {
-      if (existing.type !== 'dir') throw Object.assign(new Error('Existe um arquivo com esse nome'), { code: 'ENOTDIR' });
+      if (existing.type !== 'dir') throw Object.assign(new Error('Un fichier porte déjà ce nom'), { code: 'ENOTDIR' });
       return existing;
     }
     this.mkdirp(parentOf(n), true);
@@ -112,9 +118,9 @@ class IndexStore {
 
   mkdir(p) {
     const n = norm(p);
-    if (this.get(n)) throw Object.assign(new Error('Já existe'), { code: 'EEXIST' });
+    if (this.get(n)) throw Object.assign(new Error('Existe déjà'), { code: 'EEXIST' });
     const parent = this.get(parentOf(n));
-    if (!parent || parent.type !== 'dir') throw Object.assign(new Error('Pasta pai não existe'), { code: 'ENOENT' });
+    if (!parent || parent.type !== 'dir') throw Object.assign(new Error('Le dossier parent n\'existe pas'), { code: 'ENOENT' });
     const node = this.mkdirp(n, true);
     this.changed();
     return node;
@@ -124,9 +130,9 @@ class IndexStore {
   putFile(p, { size, parts, mtime }) {
     const n = norm(p);
     const parent = this.get(parentOf(n));
-    if (!parent || parent.type !== 'dir') throw Object.assign(new Error('Pasta pai não existe'), { code: 'ENOENT' });
+    if (!parent || parent.type !== 'dir') throw Object.assign(new Error('Le dossier parent n\'existe pas'), { code: 'ENOENT' });
     const old = this.get(n);
-    if (old && old.type === 'dir') throw Object.assign(new Error('É uma pasta'), { code: 'EISDIR' });
+    if (old && old.type === 'dir') throw Object.assign(new Error('C\'est un dossier'), { code: 'EISDIR' });
     const now = Date.now();
     const node = { path: old ? old.path : n, type: 'file', size, parts, mtime: mtime || now, ctime: old ? old.ctime : now };
     if (old) this.nodes.set(keyOf(n), node); else this._insert(node);
@@ -137,9 +143,9 @@ class IndexStore {
   /** Remove arquivo ou pasta (recursivo). Retorna todas as partes removidas. */
   remove(p) {
     const k = keyOf(p);
-    if (k === '/') throw Object.assign(new Error('Não pode apagar a raiz'), { code: 'EPERM' });
+    if (k === '/') throw Object.assign(new Error('Impossible de supprimer la racine'), { code: 'EPERM' });
     const node = this.nodes.get(k);
-    if (!node) throw Object.assign(new Error('Não encontrado'), { code: 'ENOENT' });
+    if (!node) throw Object.assign(new Error('Introuvable'), { code: 'ENOENT' });
     const removed = [];
     const walk = (key) => {
       const nd = this.nodes.get(key);
@@ -158,18 +164,18 @@ class IndexStore {
   /** Move/renomeia. Só mexe no índice: nada é reenviado ao Telegram. */
   move(from, to, overwrite) {
     const src = this.get(from);
-    if (!src) throw Object.assign(new Error('Origem não existe'), { code: 'ENOENT' });
+    if (!src) throw Object.assign(new Error('La source n\'existe pas'), { code: 'ENOENT' });
     const dst = norm(to);
     if (keyOf(dst) === keyOf(from) && src.path === dst) return [];
     if ((keyOf(dst) + '/').startsWith(keyOf(from) + '/') && keyOf(dst) !== keyOf(from)) {
-      throw Object.assign(new Error('Não pode mover para dentro de si mesmo'), { code: 'EINVAL' });
+      throw Object.assign(new Error('Impossible de déplacer un dossier dans lui-même'), { code: 'EINVAL' });
     }
     const parent = this.get(parentOf(dst));
-    if (!parent || parent.type !== 'dir') throw Object.assign(new Error('Pasta destino não existe'), { code: 'ENOENT' });
+    if (!parent || parent.type !== 'dir') throw Object.assign(new Error('Le dossier de destination n\'existe pas'), { code: 'ENOENT' });
     let removed = [];
     const existing = this.get(dst);
     if (existing && keyOf(dst) !== keyOf(from)) {
-      if (!overwrite) throw Object.assign(new Error('Destino existe'), { code: 'EEXIST' });
+      if (!overwrite) throw Object.assign(new Error('La destination existe déjà'), { code: 'EEXIST' });
       removed = this.remove(dst);
     }
     // coleta subárvore
@@ -196,11 +202,11 @@ class IndexStore {
 
   copy(from, to, overwrite) {
     const src = this.get(from);
-    if (!src) throw Object.assign(new Error('Origem não existe'), { code: 'ENOENT' });
+    if (!src) throw Object.assign(new Error('La source n\'existe pas'), { code: 'ENOENT' });
     const dst = norm(to);
     let removed = [];
     if (this.get(dst)) {
-      if (!overwrite) throw Object.assign(new Error('Destino existe'), { code: 'EEXIST' });
+      if (!overwrite) throw Object.assign(new Error('La destination existe déjà'), { code: 'EEXIST' });
       removed = this.remove(dst);
     }
     const srcPath = src.path;
@@ -222,17 +228,21 @@ class IndexStore {
 
   /** Mensagens ainda usadas por algum arquivo (cópias compartilham mensagens). Conjunto de tagParte. */
   usedTags() {
+    if (this._usedCache) return this._usedCache;
     const s = new Set();
     for (const n of this.nodes.values()) if (n.type === 'file') for (const pt of n.parts || []) s.add(tagParte(pt));
+    this._usedCache = s;
     return s;
   }
 
   stats() {
+    if (this._statsCache) return this._statsCache;
     let files = 0, dirs = 0, bytes = 0;
     for (const n of this.nodes.values()) {
       if (n.type === 'file') { files++; bytes += n.size || 0; } else dirs++;
     }
-    return { files, dirs: dirs - 1, bytes };
+    this._statsCache = { files, dirs: dirs - 1, bytes };
+    return this._statsCache;
   }
 }
 

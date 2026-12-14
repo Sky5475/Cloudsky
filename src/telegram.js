@@ -12,7 +12,9 @@ const { Previas } = require('./previas');
 const { aplicarCTR, novoCifrador } = require('./cifra');
 const crypto = require('crypto');
 
-const CHANNEL_TITLE = 'Xerife TeleDisco';
+const CHANNEL_TITLE = 'CloudSky';
+// Anciens noms : on retrouve un canal existant par la marque (CHANNEL_MARK), pas par le titre.
+const CHANNEL_OLD_TITLES = ['SkyCloud', 'Xerife TeleDisco', 'TeleDisco'];
 const CHANNEL_MARK = '#teledisco-v1';
 const INDEX_FILE_NAME = 'teledisco-indice.json';
 const CHUNK = 1024 * 1024; // 1 MiB por requisição (máximo do upload.GetFile)
@@ -49,13 +51,18 @@ class TelegramStorage {
     this.client = new TelegramClient(new StringSession(session || ''), this.apiId, this.apiHash, {
       connectionRetries: 10,
       autoReconnect: true,
-      deviceModel: 'Xerife TeleDisco',
+      deviceModel: 'CloudSky',
       appVersion: '0.10.0',
       systemVersion: 'Windows',
     });
     this.client.setLogLevel('error');
     this.peer = null; // InputPeerChannel
     this._msgCache = new Map(); // msgId -> {msg, at}
+    // Cache mémoire des derniers blocs lus : Explorer redemande souvent les mêmes
+    // débuts de petits fichiers (icônes, aperçus). Évite un aller-retour Telegram.
+    this._mem = new Map();
+    this._memBytes = 0;
+    this._memMax = 64 * 1024 * 1024;
     this._login = null;
     this.previas = cacheDir ? new Previas(cacheDir) : null;
     this._filaPrev = [];
@@ -95,12 +102,12 @@ class TelegramStorage {
   }
 
   async signIn(code) {
-    if (!this._login) throw new Error('Peça o código primeiro');
+    if (!this._login) throw new Error('Demandez d\'abord le code.');
     try {
       const r = await this.client.invoke(new Api.auth.SignIn({
         phoneNumber: this._login.phone, phoneCodeHash: this._login.hash, phoneCode: String(code).trim(),
       }));
-      if (r instanceof Api.auth.AuthorizationSignUpRequired) throw new Error('Esse número não tem conta no Telegram. Crie a conta no app do Telegram primeiro.');
+      if (r instanceof Api.auth.AuthorizationSignUpRequired) throw new Error('Ce numéro n\'a pas de compte Telegram. Créez le compte dans l\'application Telegram d\'abord.');
       return { needPassword: false };
     } catch (e) {
       if (e.errorMessage === 'SESSION_PASSWORD_NEEDED') return { needPassword: true };
@@ -149,7 +156,7 @@ class TelegramStorage {
           } catch (e) { if (e.errorMessage === 'SESSION_PASSWORD_NEEDED') return { needPassword: true }; throw e; }
         }
       }
-      throw Object.assign(new Error('Login por QR cancelado'), { cancelled: true });
+      throw Object.assign(new Error('Connexion par QR code annulée'), { cancelled: true });
     } finally {
       this.client.removeEventHandler(handler);
     }
@@ -174,24 +181,38 @@ class TelegramStorage {
       try {
         await this.client.invoke(new Api.channels.GetChannels({ id: [new Api.InputChannel({ channelId: bigInt(saved.id), accessHash: bigInt(saved.hash) })] }));
         return { ...saved, created: false };
-      } catch (e) { this.log('Canal salvo inválido, procurando...', e.message); this.peer = null; }
+      } catch (e) { this.log('Canal enregistré invalide, recherche en cours…', e.message); this.peer = null; }
     }
-    // procura nos diálogos um canal criado pelo app
+    // Procura nos diálogos um canal criado pelo app. Le titre a pu changer : la vraie
+    // signature est la marque dans la description du canal (CHANNEL_MARK).
+    const candidatos = [];
     for await (const d of this.client.iterDialogs({ limit: 500 })) {
       const ent = d.entity;
-      if (ent instanceof Api.Channel && ent.creator && ent.title === CHANNEL_TITLE) {
-        try {
-          const full = await this.client.invoke(new Api.channels.GetFullChannel({ channel: ent }));
-          if ((full.fullChat.about || '').includes(CHANNEL_MARK)) {
-            this.peer = new Api.InputPeerChannel({ channelId: ent.id, accessHash: ent.accessHash });
-            return { id: ent.id.toString(), hash: ent.accessHash.toString(), title: ent.title, created: false };
+      if (ent instanceof Api.Channel && ent.creator) candidatos.push(ent);
+    }
+    // prioriza os títulos conhecidos (menos chamadas), depois os demais canais criados por você
+    candidatos.sort((a, b) => {
+      const pa = a.title === CHANNEL_TITLE ? 0 : CHANNEL_OLD_TITLES.includes(a.title) ? 1 : 2;
+      const pb = b.title === CHANNEL_TITLE ? 0 : CHANNEL_OLD_TITLES.includes(b.title) ? 1 : 2;
+      return pa - pb;
+    });
+    for (const ent of candidatos.slice(0, 40)) {
+      try {
+        const full = await this.client.invoke(new Api.channels.GetFullChannel({ channel: ent }));
+        if ((full.fullChat.about || '').includes(CHANNEL_MARK)) {
+          this.peer = new Api.InputPeerChannel({ channelId: ent.id, accessHash: ent.accessHash });
+          const out = { id: ent.id.toString(), hash: ent.accessHash.toString(), title: ent.title, created: false };
+          if (ent.title !== CHANNEL_TITLE) {
+            // Renomme l'ancien canal en CloudSky, sans risque : s'il échoue, on garde l'ancien titre.
+            try { await this.client.invoke(new Api.channels.EditTitle({ channel: ent, title: CHANNEL_TITLE })); out.title = CHANNEL_TITLE; } catch {}
           }
-        } catch {}
-      }
+          return out;
+        }
+      } catch {}
     }
     const res = await this.client.invoke(new Api.channels.CreateChannel({
       title: CHANNEL_TITLE,
-      about: `Armazenamento da unidade Xerife TeleDisco. Não apague as mensagens daqui. ${CHANNEL_MARK}`,
+      about: `Stockage de l'unité CloudSky. Ne supprimez pas les messages d'ici. ${CHANNEL_MARK}`,
       broadcast: true,
     }));
     const ch = res.chats.find((c) => c instanceof Api.Channel);
@@ -232,7 +253,7 @@ class TelegramStorage {
     const mandar = (i, bytes, total) => {
       const p = (async () => {
         for (let t = 0; ; t++) {
-          if (cancelado) throw new Error('Envio cancelado');
+          if (cancelado) throw new Error('Envoi annulé');
           let sender;
           try {
             sender = await tg.client.getSender(tg.client.session.dcId);
@@ -298,9 +319,9 @@ class TelegramStorage {
         }
         await Promise.all([...voando]).catch(() => {});
         if (erro) throw erro;
-        if (conhecido && recebido !== tamanho) throw new Error(`Envio incompleto (${recebido} de ${tamanho} bytes)`);
+        if (conhecido && recebido !== tamanho) throw new Error(`Envoi incomplet (${recebido} sur ${tamanho} octets)`);
         const partes = Math.max(idx, 1);
-        if (!recebido) throw new Error('Arquivo vazio não vai para o Telegram');
+        if (!recebido) throw new Error('Un fichier vide n\'est pas envoyé vers Telegram');
         const arq = grande ? new Api.InputFileBig({ id: fileId, parts: partes, name: nome }) : new Api.InputFile({ id: fileId, parts: partes, name: nome, md5Checksum: '' });
         const ref2 = ref || null;
         const msg = await tg.client.sendFile(ref2 ? tg._peerDe(ref2) : tg.peer, {
@@ -318,7 +339,7 @@ class TelegramStorage {
   /** Decifra (se o arquivo foi enviado com criptografia) um trecho lido no byte 'offset'. */
   _abrir(part, offset, buf) {
     if (!part || typeof part !== 'object' || !part.cx) return buf;
-    if (!this.chave) throw Object.assign(new Error('Este arquivo está cifrado. Digite a senha de criptografia em Opções para abrir.'), { code: 'EACCES' });
+    if (!this.chave) throw Object.assign(new Error('Ce fichier est chiffré. Saisissez le mot de passe de chiffrement dans Chiffrement pour l\'ouvrir.'), { code: 'EACCES' });
     return aplicarCTR(this.chave, part.cx, offset, buf);
   }
 
@@ -338,7 +359,7 @@ class TelegramStorage {
   async criarCanal(titulo) {
     const res = await this.client.invoke(new Api.channels.CreateChannel({
       title: String(titulo).slice(0, 128),
-      about: 'Pasta da unidade Xerife TeleDisco. O que você enviar aqui aparece na pasta do computador. #teledisco-pasta',
+      about: 'Dossier de l\'unité CloudSky. Ce que vous envoyez ici apparaît dans le dossier sur l\'ordinateur. #teledisco-pasta',
       broadcast: true,
     }));
     const ch = res.chats.find((c) => c instanceof Api.Channel);
@@ -402,7 +423,7 @@ class TelegramStorage {
     if (ref.type === 'channel') return new Api.InputPeerChannel({ channelId: bigInt(ref.id), accessHash: bigInt(ref.hash || 0) });
     if (ref.type === 'chat') return new Api.InputPeerChat({ chatId: bigInt(ref.id) });
     if (ref.type === 'user') return new Api.InputPeerUser({ userId: bigInt(ref.id), accessHash: bigInt(ref.hash || 0) });
-    throw new Error('Conversa desconhecida');
+    throw new Error('Conversation inconnue');
   }
 
   /** Aceita o número da mensagem (canal do TeleDisco) ou a parte do índice {msgId, chat, thumb}. */
@@ -414,7 +435,7 @@ class TelegramStorage {
     if (!fresh && c && Date.now() - c.at < 30 * 60 * 1000) return c.msg;
     const [msg] = await this.client.getMessages(this._peerDe(ref), { ids: [msgId] });
     if (!msg || !msg.media || !(msg.media.document || msg.media.photo)) {
-      throw Object.assign(new Error(`Mensagem ${msgId} não encontrada (foi apagada no Telegram?)`), { code: 'ENOENT' });
+      throw Object.assign(new Error(`Message ${msgId} introuvable (supprimé dans Telegram ?)`), { code: 'ENOENT' });
     }
     this._msgCache.set(ck, { msg, at: Date.now() });
     return msg;
@@ -431,6 +452,9 @@ class TelegramStorage {
   }
 
   async _getChunk(part, offset, state) {
+    // Ne demande que ce qui reste : un fichier de 20 Ko ne télécharge pas 1 Mo.
+    const size = typeof part === 'object' && Number.isFinite(part.size) ? part.size : 0;
+    const limite = size > offset ? Math.min(CHUNK, size - offset) : CHUNK;
     for (let attempt = 0; attempt < 5; attempt++) {
       try {
         const msg = await this._message(part, attempt > 0 && state.refRefresh);
@@ -440,7 +464,7 @@ class TelegramStorage {
         const r = await this.client.invokeWithSender(new Api.upload.GetFile({
           location: loc,
           offset: bigInt(offset),
-          limit: CHUNK,
+          limit: limite,
           precise: false,
           cdnSupported: false,
         }), sender);
@@ -455,7 +479,7 @@ class TelegramStorage {
         throw e;
       }
     }
-    throw new Error('Falha ao baixar trecho');
+    throw new Error('Échec du téléchargement du segment');
   }
 
   // ---------- Cache de carregamento (prévias) ----------
@@ -464,6 +488,26 @@ class TelegramStorage {
     const id = typeof part === 'object' ? part.msgId : part;
     return (ref ? `${ref.type}${ref.id || ''}` : 'tdc') + ':' + id + (part && part.thumb ? ':' + part.thumb : '');
   }
+
+  /** Cache mémoire borné (LRU simple) : les petits fichiers relus vont très vite. */
+  _memGet(k) {
+    const b = this._mem.get(k);
+    if (b) { this._mem.delete(k); this._mem.set(k, b); } // remet en tête (LRU)
+    return b;
+  }
+  _memSet(k, b) {
+    if (!b || b.length > 4 * 1024 * 1024) return; // un seul bloc énorme ne vaut pas le coup
+    const old = this._mem.get(k);
+    if (old) { this._mem.delete(k); this._memBytes -= old.length; }
+    this._mem.set(k, b);
+    this._memBytes += b.length;
+    while (this._memBytes > this._memMax) {
+      const [vk, vb] = this._mem.entries().next().value;
+      this._mem.delete(vk);
+      this._memBytes -= vb.length;
+    }
+  }
+  _memDrop(k) { const b = this._mem.get(k); if (b) { this._mem.delete(k); this._memBytes -= b.length; } }
 
   /** O 1º trecho de todo arquivo e o último (se o tamanho é conhecido) ficam guardados em disco. */
   _cacheavel(part, offset) {
@@ -489,9 +533,16 @@ class TelegramStorage {
   }
 
   async _trecho(part, offset, state) {
+    const k = this._chavePrev(part) + '@' + offset;
+    const emMem = this._memGet(k);
+    if (emMem) return emMem;
     const anotar = (b) => { try { this._anotarRegiao(part, this._abrir(part, 0, b)); } catch {} };
-    if (this.previas) { const b = await this.previas.ler(this._chavePrev(part), offset); if (b) { if (offset === 0) anotar(b); return b; } }
+    if (this.previas) { const b = await this.previas.ler(this._chavePrev(part), offset); if (b) { if (offset === 0) anotar(b); this._memSet(k, b); return b; } }
     const buf = await this._getChunk(part, offset, state);
+    // On ne garde en mémoire que les fichiers de taille raisonnable : un gros
+    // transfert séquentiel ne doit pas vider le cache des petits fichiers.
+    const size = typeof part === 'object' && Number.isFinite(part.size) ? part.size : 0;
+    if (!size || size <= 16 * 1024 * 1024) this._memSet(k, buf);
     if (offset === 0 && this.previas) anotar(buf);
     if (this._cacheavel(part, offset)) this.previas.gravar(this._chavePrev(part), offset, buf).catch(() => {});
     return buf;
@@ -513,7 +564,7 @@ class TelegramStorage {
       if (FIM.test(f.path) && ult.size > CHUNK) pts.push({ part: ult, o: Math.floor((ult.size - 1) / CHUNK) * CHUNK });
       for (const x of pts) {
         const k = this._chavePrev(x.part) + '@' + x.o;
-        if (this._naFila.has(k)) continue;
+        if (this._naFila.has(k) || this._mem.has(k)) continue;
         this._naFila.add(k);
         novos.push({ ...x, k });
       }
@@ -546,7 +597,7 @@ class TelegramStorage {
   }
 
   _rodarFila() {
-    while (this._trabalhando < 3 && this._filaPrev.length) {
+    while (this._trabalhando < 5 && this._filaPrev.length) {
       const x = this._filaPrev.shift();
       this._trabalhando++;
       (async () => {
@@ -593,15 +644,15 @@ class TelegramStorage {
   /** Mensagens Salvas + canais e grupos da conta (menos o canal do próprio TeleDisco). */
   async listarConversas() {
     const meuCanal = this.peer && this.peer.channelId ? this.peer.channelId.toString() : null;
-    const lista = [{ key: 'self', title: 'Mensagens Salvas', kind: 'salvas', ref: { type: 'self' }, criador: true }];
+    const lista = [{ key: 'self', title: 'Messages enregistrés', kind: 'salvas', ref: { type: 'self' }, criador: true }];
     for await (const d of this.client.iterDialogs({ limit: 2000 })) {
       const e = d.entity;
       if (e instanceof Api.Channel) {
         if (e.left || e.id.toString() === meuCanal) continue;
-        lista.push({ key: 'c' + e.id, title: e.title || 'Sem nome', kind: e.megagroup ? 'grupo' : 'canal', ref: { type: 'channel', id: e.id.toString(), hash: e.accessHash.toString() }, criador: !!e.creator, admin: !!e.adminRights, privado: !e.username });
+        lista.push({ key: 'c' + e.id, title: e.title || 'Sans nom', kind: e.megagroup ? 'grupo' : 'canal', ref: { type: 'channel', id: e.id.toString(), hash: e.accessHash.toString() }, criador: !!e.creator, admin: !!e.adminRights, privado: !e.username });
       } else if (e instanceof Api.Chat) {
         if (e.deactivated || e.left || e.migratedTo) continue;
-        lista.push({ key: 'g' + e.id, title: e.title || 'Sem nome', kind: 'grupo', ref: { type: 'chat', id: e.id.toString() }, criador: !!e.creator, admin: !!e.adminRights, privado: true });
+        lista.push({ key: 'g' + e.id, title: e.title || 'Sans nom', kind: 'grupo', ref: { type: 'chat', id: e.id.toString() }, criador: !!e.creator, admin: !!e.adminRights, privado: true });
       }
     }
     return lista;
@@ -688,7 +739,7 @@ function infoMidia(msg) {
   const mime = doc.mimeType || '';
   let name = at(Api.DocumentAttributeFilename)?.fileName;
   if (!name && audio && (audio.performer || audio.title)) name = [audio.performer, audio.title].filter(Boolean).join(' - ') + (EXT_MIME[mime] || '.mp3');
-  if (!name) name = `${video ? 'video' : audio ? 'audio' : 'arquivo'}_${dataNome(msg)}_${msg.id}${EXT_MIME[mime] || ''}`;
+  if (!name) name = `${video ? 'video' : audio ? 'audio' : 'fichier'}_${dataNome(msg)}_${msg.id}${EXT_MIME[mime] || ''}`;
   return { name, size: Number(doc.size), mime };
 }
 

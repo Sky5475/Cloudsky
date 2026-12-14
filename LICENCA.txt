@@ -1,7 +1,7 @@
-Xerife TeleDisco — Licença de uso
+CloudSky — Licença de uso
 Copyright (c) 2026 Xerife Tech · youtube.com/@xerifetech
 
-O Xerife TeleDisco é GRATUITO.
+O CloudSky é GRATUITO.
 
 Você pode:
   • usar em quantos computadores quiser, em casa ou no trabalho;
@@ -11,10 +11,10 @@ Você pode:
     com a sua própria chave de app do Telegram (my.telegram.org).
 
 Você não pode:
-  • vender o Xerife TeleDisco, cobrar por ele ou incluí-lo em pacotes pagos;
+  • vender o CloudSky, cobrar por ele ou incluí-lo em pacotes pagos;
   • distribuir versões modificadas como se fossem a original.
 
-O Xerife TeleDisco não é afiliado ao Telegram. Os arquivos ficam na conta do
+O CloudSky não é afiliado ao Telegram. Os arquivos ficam na conta do
 próprio usuário, que é responsável pelo que guarda e por seguir os termos do
 Telegram. O programa é fornecido "como está", sem garantias de qualquer tipo:
 o autor não se responsabiliza por danos ou perda de dados. Mantenha cópia do

@@ -1,20 +1,20 @@
 {
-  "name": "xerife-teledisco",
+  "name": "cloudsky",
   "version": "0.10.0",
-  "description": "Xerife TeleDisco - use o Telegram como uma unidade de disco ilimitada no Windows",
+  "description": "CloudSky - utilisez Telegram comme un disque illimité sous Windows",
   "main": "main.js",
   "author": "Xerife Tech",
   "license": "MIT",
   "private": true,
   "scripts": {
     "start": "electron .",
-    "test": "node test/test-envio-cifra.js && node test/test-sync.js && node test/test-pastas.js && node test/test-login-cache.js && node test/test-icones.js && node test/test-drive.js",
+    "test": "node test/test-envio-cifra.js && node test/test-sync.js && node test/test-pastas.js && node test/test-backup-local.js && node test/test-login-cache.js && node test/test-icones.js && node test/test-drive.js",
     "dist": "node build/limpar-dist.js && electron-builder --win nsis portable && node build/limpar-dist.js"
   },
   "build": {
-    "appId": "tech.xerife.teledisco",
-    "productName": "Xerife TeleDisco",
-    "copyright": "Criado por Xerife Tech",
+    "appId": "tech.xerife.cloudsky",
+    "productName": "CloudSky",
+    "copyright": "Créé par Xerife Tech",
     "files": [
       "main.js",
       "preload.js",
@@ -52,11 +52,11 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Xerife TeleDisco",
-      "artifactName": "Xerife-TeleDisco-${version}-instalador.${ext}"
+      "shortcutName": "CloudSky",
+      "artifactName": "CloudSky-${version}-installateur.${ext}"
     },
     "portable": {
-      "artifactName": "Xerife-TeleDisco-${version}-portatil.${ext}"
+      "artifactName": "CloudSky-${version}-portable.${ext}"
     }
   },
   "dependencies": {

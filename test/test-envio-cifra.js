@@ -74,12 +74,21 @@ function get(port, p, range) {
 
 (async () => {
   // ---------- cofre da chave ----------
-  const { chave, cofre } = cifra.criarCofre('senha-secreta');
-  assert.ok(cifra.abrirCofre(cofre, 'senha-secreta').equals(chave));
-  assert.throws(() => cifra.abrirCofre(cofre, 'errada'), /incorreta/);
-  assert.throws(() => cifra.criarCofre('123'), /6 caracteres/);
-  const cofre2 = cifra.embrulhar(chave, 'nova-senha-123');
-  assert.ok(cifra.abrirCofre(cofre2, 'nova-senha-123').equals(chave) && cofre2.id === cofre.id);
+  const { chave, cofre } = await cifra.criarCofre('senha-secreta', 'renforce');
+  assert.ok((await cifra.abrirCofre(cofre, 'senha-secreta')).equals(chave));
+  await assert.rejects(cifra.abrirCofre(cofre, 'errada'), /incorrect/);
+  await assert.rejects(cifra.criarCofre('123'), /6 caractères/);
+  assert.strictEqual(cifra.perfilDe(cofre), 'renforce');
+  // enveloppe hybride post-quantique
+  const cofre2 = await cifra.embrulhar(chave, 'nova-senha-123', 'pq');
+  assert.ok((await cifra.abrirCofre(cofre2, 'nova-senha-123')).equals(chave) && cofre2.id === cofre.id);
+  assert.strictEqual(cifra.perfilDe(cofre2), 'pq');
+  assert.strictEqual(cofre2.pq.alg, 'ML-KEM-768');
+  // profil compatible + ancien format (sans champ kdf/v)
+  const cofre3 = await cifra.embrulhar(chave, 'nova-senha-123', 'compat');
+  assert.ok((await cifra.abrirCofre(cofre3, 'nova-senha-123')).equals(chave));
+  const legado = { ...cofre3 }; delete legado.kdf; delete legado.v;
+  assert.ok((await cifra.abrirCofre(legado, 'nova-senha-123')).equals(chave));
   assert.ok(!JSON.stringify(cofre).includes(chave.toString('base64')), 'a chave não vai aberta no índice');
   // CTR: decifrar a partir de qualquer byte
   const claro = crypto.randomBytes(3 * MB + 77);

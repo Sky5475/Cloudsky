@@ -7,7 +7,10 @@ const path = require('path');
 const crypto = require('crypto');
 const { norm, parentOf, baseOf, tagParte: tagMsg } = require('./index-store');
 
-const PART_SIZE = 1900 * 1024 * 1024; // abaixo do limite de 2 GB por arquivo do Telegram
+// Telegram limita cada arquivo a 2 GB e a no máximo 4000 pedaços de 512 KB (≈1,95 GB).
+// 1,5 GB deixa uma margem segura: um arquivo de 100 GB vira ~67 mensagens encadeadas no índice,
+// e um pedaço nunca chega perto do limite de 4000 partes.
+const PART_SIZE = 1500 * 1024 * 1024;
 const FAKE_TOTAL = 1024 ** 5; // 1 PB: o Windows mostra a unidade como "infinita"
 
 const esc = (s) => String(s).replace(/[<>&'"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' }[c]));
@@ -44,9 +47,12 @@ class DriveServer {
   listen(port = 0) {
     return new Promise((resolve, reject) => {
       this.server = http.createServer((req, res) => this._handle(req, res).catch((e) => this._fail(res, e)));
-      this.server.requestTimeout = 0;
+      this.server.requestTimeout = 0;      // uma cópia de 100 GB pode durar horas
+      this.server.timeout = 0;
       this.server.headersTimeout = 60000;
-      this.server.keepAliveTimeout = 30000;
+      this.server.keepAliveTimeout = 65000;
+      this.server.maxHeadersCount = 200;
+      this.server.on('clientError', (e, socket) => { try { socket.destroy(); } catch {} });
       this.server.on('error', reject);
       this.server.listen(port, '127.0.0.1', () => { this.port = this.server.address().port; resolve(this.port); });
     });
@@ -57,7 +63,7 @@ class DriveServer {
   _fail(res, e) {
     const map = { ENOENT: 404, EEXIST: 412, EISDIR: 405, ENOTDIR: 409, EPERM: 403, EACCES: 403, EINVAL: 400 };
     const code = map[e.code] || 500;
-    if (code === 500) this.log('Erro:', e.stack || e.message);
+    if (code === 500) this.log('Erreur :', e.stack || e.message);
     if (!res.headersSent) { res.writeHead(code, { 'Content-Type': 'text/plain; charset=utf-8' }); }
     res.end(String(e.message || e));
   }
@@ -103,15 +109,34 @@ class DriveServer {
     }
   }
 
-  _readBody(req) {
-    return new Promise((resolve) => { const ch = []; req.on('data', (c) => ch.push(c)); req.on('end', () => resolve(Buffer.concat(ch).toString('utf8'))); });
+  _readBody(req, limite = 4 * 1024 * 1024) {
+    return new Promise((resolve, reject) => {
+      const ch = [];
+      let tam = 0;
+      let cortado = false;
+      req.on('data', (c) => {
+        tam += c.length;
+        // Um XML do WebDAV nunca chega a 4 MB. Corpos maiores (um PUT que caiu num caminho
+        // inválido, por exemplo) deixam de ser guardados, mas continuam sendo lidos: assim o
+        // cliente recebe o 409/405 em vez de um ECONNRESET. Um envio realmente gigante é cortado.
+        if (tam > limite) {
+          if (!cortado) { cortado = true; ch.length = 0; }
+          if (tam > 256 * 1024 * 1024) { try { req.destroy(); } catch {} }
+          return;
+        }
+        ch.push(c);
+      });
+      req.on('end', () => resolve(Buffer.concat(ch).toString('utf8')));
+      req.on('error', (e) => (cortado ? resolve('') : reject(e)));
+      req.on('aborted', () => (cortado ? resolve('') : reject(Object.assign(new Error('Requête interrompue'), { code: 'EINVAL' }))));
+    });
   }
 
   _propXml(node) {
     const isDir = node.type === 'dir';
     const mtime = new Date(node.mtime || Date.now()).toUTCString();
     const ctime = new Date(node.ctime || node.mtime || Date.now()).toISOString();
-    const name = node.path === '/' ? 'TeleDisco' : baseOf(node.path);
+    const name = node.path === '/' ? 'CloudSky' : baseOf(node.path);
     let props = `<D:displayname>${esc(name)}</D:displayname><D:getlastmodified>${mtime}</D:getlastmodified><D:creationdate>${ctime}</D:creationdate>`;
     if (isDir) {
       props += '<D:resourcetype><D:collection/></D:resourcetype>';
@@ -176,8 +201,8 @@ class DriveServer {
       }
     }
     if ((node.parts || []).some((x) => x.cx) && this.ganchos.podeAbrirCifrado && !this.ganchos.podeAbrirCifrado()) {
-      this.log('Arquivo cifrado sem a senha neste PC:', node.path, '(digite a senha em Opções > Criptografia)');
-      res.writeHead(403); return res.end('Arquivo cifrado: falta a senha de criptografia neste PC');
+      this.log('Fichier chiffré sans le mot de passe sur ce PC :', node.path, '(saisissez-le dans Chiffrement)');
+      res.writeHead(403); return res.end('Fichier chiffré : mot de passe de chiffrement absent sur ce PC');
     }
     const ext = path.extname(node.path).toLowerCase();
     const headers = {
@@ -221,7 +246,7 @@ class DriveServer {
   async _put(req, res, p) {
     if (p === '/') { res.writeHead(405); return res.end(); }
     const parent = this.index.get(parentOf(p));
-    if (!parent || parent.type !== 'dir') { await this._readBody(req); res.writeHead(409); return res.end('Pasta pai não existe'); }
+    if (!parent || parent.type !== 'dir') { await this._readBody(req); res.writeHead(409); return res.end('Le dossier parent n\'existe pas'); }
     const existing = this.index.get(p);
     if (existing && existing.type === 'dir') { await this._readBody(req); res.writeHead(405); return res.end(); }
 
@@ -231,6 +256,11 @@ class DriveServer {
     const cl = req.headers['content-length'];
     const total = cl !== undefined && /^\d+$/.test(cl) ? Number(cl) : null;
     const nPartes = total !== null ? Math.max(1, Math.ceil(total / PART_SIZE)) : null;
+    req.setTimeout(0); // pas de coupure pendant une très grosse copie
+    res.setTimeout(0);
+    if (total !== null && total > PART_SIZE) {
+      this.log(`Gros fichier : ${p} (${(total / 1024 ** 3).toFixed(1).replace('.', ',')} Go, ${nPartes} parties)`);
+    }
     const chave = this.ganchos.chaveCifra ? this.ganchos.chaveCifra() : null;
     const parts = [];
     const t = this._track('enviando', name, total || 0);
@@ -247,7 +277,7 @@ class DriveServer {
       };
       const fechar = async () => {
         const i = parts.length;
-        const caption = chave ? '🔒 Xerife TeleDisco (arquivo cifrado)' : `📁 ${p}${nPartes > 1 || (nPartes === null && i > 0) ? ` (parte ${i + 1}${nPartes ? '/' + nPartes : ''})` : ''}`;
+        const caption = chave ? '🔒 CloudSky (fichier chiffré)' : `📁 ${p}${nPartes > 1 || (nPartes === null && i > 0) ? ` (partie ${i + 1}${nPartes ? '/' + nPartes : ''})` : ''}`;
         const r = await envio.concluir(caption);
         enviadoAntes += r.size;
         const x = ref ? { msgId: r.msgId, size: r.size, chat: ref, dono: true } : { msgId: r.msgId, size: r.size };
@@ -267,10 +297,10 @@ class DriveServer {
           if (noEnvio >= PART_SIZE) await fechar();
         }
       }
-      if (fim || req.aborted) throw new Error('Envio cancelado');
+      if (fim || req.aborted) throw new Error('Envoi annulé');
       if (envio && noEnvio > 0) await fechar();
       const recebido = parts.reduce((a, x) => a + x.size, 0);
-      if (total !== null && recebido !== total) throw new Error(`Envio incompleto (${recebido} de ${total} bytes)`);
+      if (total !== null && recebido !== total) throw new Error(`Envoi incomplet (${recebido} sur ${total} octets)`);
     } catch (e) {
       if (envio) envio.cancelar();
       // desfaz o que já subiu
@@ -284,7 +314,7 @@ class DriveServer {
     const size = parts.reduce((a, x) => a + x.size, 0);
     const old = this.index.putFile(p, { size, parts });
     const seg = Math.max((Date.now() - t.started) / 1000, 0.1);
-    this.log(`Enviado ao Telegram: ${p} (${(size / 1048576).toFixed(1).replace('.', ',')} MB em ${Math.round(seg)} s${chave ? ', cifrado' : ''})`);
+    this.log(`Envoyé vers Telegram : ${p} (${(size / 1048576).toFixed(1).replace('.', ',')} Mo en ${Math.round(seg)} s${chave ? ', chiffré' : ''})`);
     await this._deleteOrphans(old, this.carenciaApagar);
     res.writeHead(existing ? 204 : 201);
     res.end();
@@ -308,7 +338,7 @@ class DriveServer {
       grupos.get(k).add(x.msgId);
     }
     for (const [k, ids] of grupos) {
-      try { await this.storage.deleteMessages([...ids], k ? JSON.parse(k) : null); } catch (e) { this.log('Não consegui apagar mensagens antigas', e.message); }
+      try { await this.storage.deleteMessages([...ids], k ? JSON.parse(k) : null); } catch (e) { this.log('Impossible de supprimer les anciens messages', e.message); }
     }
   }
 
